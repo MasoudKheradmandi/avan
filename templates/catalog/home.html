@@ -1,9 +1,10 @@
 {% extends 'base.html' %}
 {% load static store_filters %}
 
-{% block title %}{{ site_settings.brand_name }} | {{ site_settings.brand_tagline }}{% endblock %}
+{% block title %}{{ seo_title }}{% endblock %}
 
 {% block content %}
+  <h1 class="sr-only">{{ site_settings.brand_name }}{% if site_settings.brand_tagline %} — {{ site_settings.brand_tagline }}{% endif %}</h1>
   <!-- Instagram-Style Story Highlights Strip -->
   {% if story_highlights %}
     <section class="story-section" aria-label="هایلایت‌ها و استوری‌های فروشگاه">
@@ -70,11 +71,11 @@
         <div class="hero-full {% if not forloop.first %}is-hidden{% endif %}" data-hero-slide>
           {% if banner.primary_cta_url %}
             <a href="{{ banner.primary_cta_url }}" class="hero-full-link" aria-label="{{ banner.title }}">
-              <img src="{{ banner.image_url }}" alt="{{ banner.title }}" class="hero-full-img">
+              <img src="{{ banner.image_url }}" alt="{{ banner.title }}" class="hero-full-img" {% if forloop.first %}fetchpriority="high"{% else %}loading="lazy" decoding="async"{% endif %}>
             </a>
           {% else %}
             <div class="hero-full-link">
-              <img src="{{ banner.image_url }}" alt="{{ banner.title }}" class="hero-full-img">
+              <img src="{{ banner.image_url }}" alt="{{ banner.title }}" class="hero-full-img" {% if forloop.first %}fetchpriority="high"{% else %}loading="lazy" decoding="async"{% endif %}>
             </div>
           {% endif %}
 
@@ -176,7 +177,7 @@
                 {% endif %}
               </div>
               <div class="section-banner-thumb">
-                <img src="{{ banner.image_url }}" alt="{{ banner.title }}">
+                <img src="{{ banner.image_url }}" alt="{{ banner.title }}" loading="lazy" decoding="async">
               </div>
             </a>
           {% endfor %}
@@ -195,7 +196,7 @@
                 <span class="section-banner-cta">مشاهده {{ sec.name }} ←</span>
               </div>
               <div class="section-banner-thumb">
-                <img src="{{ sec.image_url }}" alt="{{ sec.name }}">
+                <img src="{{ sec.image_url }}" alt="{{ sec.name }}" loading="lazy" decoding="async">
               </div>
             </a>
           {% endfor %}

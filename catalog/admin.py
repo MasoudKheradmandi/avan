@@ -11,6 +11,10 @@ class SectionAdmin(admin.ModelAdmin):
     search_fields = ('name', 'slug')
     prepopulated_fields = {'slug': ('name',)}
     ordering = ('sort_order', 'name')
+    fieldsets = (
+        (None, {'fields': ('name', 'slug', 'description', 'image', 'tone', 'sort_order', 'is_active')}),
+        ('SEO', {'fields': ('meta_title', 'meta_description'), 'classes': ('collapse',)}),
+    )
 
 
 @admin.register(Category)
@@ -20,6 +24,10 @@ class CategoryAdmin(admin.ModelAdmin):
     search_fields = ('name', 'slug')
     prepopulated_fields = {'slug': ('name',)}
     ordering = ('section__sort_order', 'sort_order', 'name')
+    fieldsets = (
+        (None, {'fields': ('name', 'slug', 'section', 'description', 'image', 'sort_order', 'is_active')}),
+        ('SEO', {'fields': ('meta_title', 'meta_description'), 'classes': ('collapse',)}),
+    )
 
 
 class ProductImageInline(admin.TabularInline):
@@ -42,3 +50,24 @@ class ProductAdmin(admin.ModelAdmin):
     prepopulated_fields = {'slug': ('name',)}
     inlines = [ProductImageInline, ProductVariantInline]
     list_editable = ('price', 'is_featured', 'is_active')
+    fieldsets = (
+        (
+            None,
+            {
+                'fields': (
+                    'category',
+                    'name',
+                    'slug',
+                    'sku',
+                    'description',
+                    'material',
+                    'price',
+                    'compare_at_price',
+                    'image',
+                    'is_featured',
+                    'is_active',
+                )
+            },
+        ),
+        ('SEO', {'fields': ('meta_title', 'meta_description'), 'classes': ('collapse',)}),
+    )

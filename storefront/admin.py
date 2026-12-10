@@ -70,6 +70,13 @@ class SiteSettingsAdmin(admin.ModelAdmin):
             },
         ),
         ('Footer Texts', {'fields': ('footer_about', 'footer_copyright', 'footer_note')}),
+        (
+            'SEO & Social Sharing',
+            {
+                'fields': ('seo_title', 'seo_description', 'og_image', 'google_site_verification'),
+                'classes': ('collapse',),
+            },
+        ),
     )
 
 

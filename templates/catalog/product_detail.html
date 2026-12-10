@@ -1,15 +1,24 @@
 {% extends 'base.html' %}
 {% load store_filters %}
 
-{% block title %}{{ product.name }} | LIVENA{% endblock %}
+{% block title %}{{ seo_title }}{% endblock %}
+
+{% block extra_meta %}
+  <meta property="product:price:amount" content="{{ product.price }}">
+  <meta property="product:price:currency" content="IRT">
+  <meta property="product:availability" content="{% if product.in_stock %}instock{% else %}out of stock{% endif %}">
+{% endblock %}
 
 {% block content %}
-  <div style="margin-bottom:16px;font-size:0.88rem;color:var(--text-muted);">
-    <a href="{% url 'catalog:home' %}">خانه</a> /
+  <nav class="breadcrumb" aria-label="مسیر صفحه">
+    <a href="{% url 'catalog:home' %}">خانه</a>
+    <span class="breadcrumb-sep" aria-hidden="true">/</span>
     <a href="{{ product.category.section.get_absolute_url }}">{{ product.category.section.name }}</a>
-    / <a href="{{ product.category.get_absolute_url }}">{{ product.category.name }}</a>
-    / <span>{{ product.name }}</span>
-  </div>
+    <span class="breadcrumb-sep" aria-hidden="true">/</span>
+    <a href="{{ product.category.get_absolute_url }}">{{ product.category.name }}</a>
+    <span class="breadcrumb-sep" aria-hidden="true">/</span>
+    <span aria-current="page">{{ product.name }}</span>
+  </nav>
 
   <section class="detail-grid">
     <div class="detail-gallery" data-product-gallery>
@@ -18,6 +27,7 @@
           src="{{ gallery_items.0.url }}"
           alt="{{ gallery_items.0.alt }}"
           data-gallery-main
+          fetchpriority="high"
         >
 
         <span class="gallery-caption-pill" data-gallery-caption>{{ gallery_items.0.caption }}</span>

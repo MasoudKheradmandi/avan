@@ -27,6 +27,8 @@ class Section(models.Model):
     )
     sort_order = models.PositiveSmallIntegerField(default=0)
     is_active = models.BooleanField(default=True)
+    meta_title = models.CharField(max_length=160, blank=True, help_text='Optional custom SEO title')
+    meta_description = models.TextField(max_length=320, blank=True, help_text='Optional custom SEO meta description')
 
     class Meta:
         ordering = ('sort_order', 'name', 'id')
@@ -58,6 +60,8 @@ class Category(models.Model):
     image = models.ImageField(upload_to='categories/', blank=True, null=True)
     is_active = models.BooleanField(default=True)
     sort_order = models.PositiveSmallIntegerField(default=0)
+    meta_title = models.CharField(max_length=160, blank=True, help_text='Optional custom SEO title')
+    meta_description = models.TextField(max_length=320, blank=True, help_text='Optional custom SEO meta description')
 
     class Meta:
         ordering = ('section__sort_order', 'sort_order', 'name')
@@ -102,6 +106,8 @@ class Product(models.Model):
     image = models.ImageField(upload_to='products/', blank=True, null=True)
     is_featured = models.BooleanField(default=False)
     is_active = models.BooleanField(default=True)
+    meta_title = models.CharField(max_length=160, blank=True, help_text='Optional custom SEO title')
+    meta_description = models.TextField(max_length=320, blank=True, help_text='Optional custom SEO meta description')
     created_at = JalaliDateTimeField(auto_now_add=True)
     updated_at = JalaliDateTimeField(auto_now=True)
 

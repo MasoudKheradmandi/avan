@@ -91,6 +91,8 @@ ADMIN_URL = _env_str('DJANGO_ADMIN_URL', 'admin/').lstrip('/')
 if ADMIN_URL and not ADMIN_URL.endswith('/'):
     ADMIN_URL += '/'
 
+SITE_URL = _env_str('DJANGO_SITE_URL', '').rstrip('/')
+
 
 # Application definition
 
@@ -101,6 +103,7 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'django.contrib.sitemaps',
     'accounts',
     'catalog',
     'cart',
@@ -123,6 +126,7 @@ MIDDLEWARE += [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'storefront.middleware.RobotsHeaderMiddleware',
 ]
 
 ROOT_URLCONF = 'config.urls'

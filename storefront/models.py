@@ -69,6 +69,27 @@ class SiteSettings(models.Model):
         verbose_name='هزینه ارسال (تومان)',
         help_text='هزینه ارسال سفارش به تومان (برای ارسال رایگان عدد 0 را وارد کنید)',
     )
+    seo_title = models.CharField(
+        max_length=160,
+        blank=True,
+        help_text='Optional homepage SEO title (overrides Brand Name | Tagline)',
+    )
+    seo_description = models.TextField(
+        max_length=320,
+        blank=True,
+        help_text='Default site-wide SEO meta description',
+    )
+    og_image = models.ImageField(
+        upload_to='site/seo/',
+        blank=True,
+        null=True,
+        help_text='Default Open Graph sharing image (recommended 1200x630)',
+    )
+    google_site_verification = models.CharField(
+        max_length=120,
+        blank=True,
+        help_text='Google Search Console verification meta tag token',
+    )
     is_active = models.BooleanField(default=True)
     updated_at = JalaliDateTimeField(auto_now=True)
 
@@ -82,6 +103,14 @@ class SiteSettings(models.Model):
 
     @property
     def logo_url(self):
+        if self.logo:
+            return self.logo.url
+        return ''
+
+    @property
+    def og_image_url(self):
+        if self.og_image:
+            return self.og_image.url
         if self.logo:
             return self.logo.url
         return ''

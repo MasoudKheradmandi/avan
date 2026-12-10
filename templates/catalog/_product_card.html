@@ -1,7 +1,7 @@
 {% load store_filters %}
 <article class="product-card">
   <a href="{{ product.get_absolute_url }}" class="product-thumb">
-    <img src="{{ product.image_url }}" alt="{{ product.name }}" loading="lazy">
+    <img src="{{ product.image_url }}" alt="{{ product.name }}" loading="lazy" decoding="async">
     <div class="badge-row">
       <span class="badge badge-section">{% if product.is_featured %}جدید{% else %}{{ product.category.persian_section_label }}{% endif %}</span>
       {% if not product.in_stock %}

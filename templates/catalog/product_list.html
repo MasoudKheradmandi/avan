@@ -1,9 +1,21 @@
 {% extends 'base.html' %}
 {% load store_filters %}
 
-{% block title %}{{ page_title }} | LIVENA{% endblock %}
+{% block title %}{{ seo_title }}{% endblock %}
 
 {% block content %}
+  {% if breadcrumbs %}
+    <nav class="breadcrumb" aria-label="مسیر صفحه">
+      {% for name, url in breadcrumbs %}
+        {% if not forloop.last %}
+          <a href="{{ url }}">{{ name }}</a>
+          <span class="breadcrumb-sep" aria-hidden="true">/</span>
+        {% else %}
+          <span aria-current="page">{{ name }}</span>
+        {% endif %}
+      {% endfor %}
+    </nav>
+  {% endif %}
   <div class="catalog-layout">
     <aside class="filter-panel">
       <div class="filter-group">
