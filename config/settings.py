@@ -14,6 +14,8 @@ import importlib.util
 import os
 from pathlib import Path
 
+from django.core.exceptions import ImproperlyConfigured
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -33,30 +35,61 @@ def _load_dotenv(env_path: Path) -> None:
             os.environ.setdefault(key, value)
 
 
+def _env_bool(name: str, default: bool = False) -> bool:
+    raw = os.environ.get(name)
+    if raw is None or not raw.strip():
+        return default
+    return raw.strip().lower() in ('1', 'true', 'yes', 'on')
+
+
+def _env_int(name: str, default: int = 0) -> int:
+    raw = os.environ.get(name)
+    if raw is None or not raw.strip():
+        return default
+    return int(raw.strip())
+
+
+def _env_list(name: str, default: str = '') -> list[str]:
+    raw = os.environ.get(name)
+    source = raw if raw is not None else default
+    return [item.strip() for item in source.split(',') if item.strip()]
+
+
+def _env_str(name: str, default: str = '') -> str:
+    raw = os.environ.get(name)
+    if raw is None or not raw.strip():
+        return default
+    return raw.strip()
+
+
 _load_dotenv(BASE_DIR / '.env')
 
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
-SECRET_KEY = os.environ.get(
-    'DJANGO_SECRET_KEY',
-    'django-insecure-71)gly$ae651j*$_=#3z5=0q$7-im#ad6bs%+va48qw*^()8uy',
-)
+DEBUG = _env_bool('DJANGO_DEBUG', default=False)
 
-DEBUG = os.environ.get('DJANGO_DEBUG', 'True').lower() in ('1', 'true', 'yes')
+SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', '').strip()
+if not SECRET_KEY:
+    if DEBUG:
+        SECRET_KEY = 'django-insecure-local-dev-only-key-change-before-production'
+    else:
+        raise ImproperlyConfigured(
+            'DJANGO_SECRET_KEY must be set in the environment when DJANGO_DEBUG is False.'
+        )
+elif not DEBUG and SECRET_KEY in ('change-me-in-production', 'change-me'):
+    raise ImproperlyConfigured(
+        'DJANGO_SECRET_KEY cannot use a placeholder value when DJANGO_DEBUG is False.'
+    )
 
-ALLOWED_HOSTS = [
-    h.strip()
-    for h in os.environ.get('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',')
-    if h.strip()
-]
+ALLOWED_HOSTS = _env_list('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1' if DEBUG else '')
 
-CSRF_TRUSTED_ORIGINS = [
-    origin.strip()
-    for origin in os.environ.get('DJANGO_CSRF_TRUSTED_ORIGINS', '').split(',')
-    if origin.strip()
-]
+CSRF_TRUSTED_ORIGINS = _env_list('DJANGO_CSRF_TRUSTED_ORIGINS')
+
+ADMIN_URL = _env_str('DJANGO_ADMIN_URL', 'admin/').lstrip('/')
+if ADMIN_URL and not ADMIN_URL.endswith('/'):
+    ADMIN_URL += '/'
 
 
 # Application definition
@@ -118,19 +151,38 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
-_db_path = Path(os.environ.get('DJANGO_DB_PATH', str(BASE_DIR / 'db.sqlite3')))
-if not _db_path.is_absolute():
-    _db_path = BASE_DIR / _db_path
+_db_engine = _env_str('DJANGO_DB_ENGINE', 'django.db.backends.sqlite3')
+_db_conn_max_age = _env_int('DJANGO_DB_CONN_MAX_AGE', default=0)
+_db_conn_health_checks = _env_bool('DJANGO_DB_CONN_HEALTH_CHECKS', default=True)
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': _db_path,
-        'OPTIONS': {
-            'timeout': 20,
-        },
+if _db_engine == 'django.db.backends.sqlite3':
+    _db_path = Path(_env_str('DJANGO_DB_PATH', str(BASE_DIR / 'db.sqlite3')))
+    if not _db_path.is_absolute():
+        _db_path = BASE_DIR / _db_path
+    DATABASES = {
+        'default': {
+            'ENGINE': _db_engine,
+            'NAME': _db_path,
+            'CONN_MAX_AGE': _db_conn_max_age,
+            'CONN_HEALTH_CHECKS': _db_conn_health_checks,
+            'OPTIONS': {
+                'timeout': _env_int('DJANGO_DB_TIMEOUT', default=20),
+            },
+        }
     }
-}
+else:
+    DATABASES = {
+        'default': {
+            'ENGINE': _db_engine,
+            'NAME': _env_str('DJANGO_DB_NAME', ''),
+            'USER': _env_str('DJANGO_DB_USER', ''),
+            'PASSWORD': os.environ.get('DJANGO_DB_PASSWORD', ''),
+            'HOST': _env_str('DJANGO_DB_HOST', 'localhost'),
+            'PORT': _env_str('DJANGO_DB_PORT', '5432'),
+            'CONN_MAX_AGE': _db_conn_max_age,
+            'CONN_HEALTH_CHECKS': _db_conn_health_checks,
+        }
+    }
 
 
 # Custom User Model (Phone-based authentication)
@@ -184,6 +236,16 @@ MEDIA_ROOT = BASE_DIR / 'media'
 
 USE_S3 = os.environ.get('USE_S3', 'False').lower() in ('1', 'true', 'yes')
 
+_default_staticfiles_backend = (
+    'whitenoise.storage.CompressedStaticFilesStorage'
+    if (not DEBUG and importlib.util.find_spec('whitenoise') is not None)
+    else 'django.contrib.staticfiles.storage.StaticFilesStorage'
+)
+STATICFILES_STORAGE_BACKEND = _env_str(
+    'DJANGO_STATICFILES_STORAGE',
+    _default_staticfiles_backend,
+)
+
 if USE_S3:
     AWS_ACCESS_KEY_ID = (
         os.environ.get('AWS_ACCESS_KEY_ID')
@@ -210,8 +272,8 @@ if USE_S3:
     AWS_S3_CUSTOM_DOMAIN = os.environ.get('AWS_S3_CUSTOM_DOMAIN') or None
     AWS_LOCATION = os.environ.get('AWS_LOCATION', 'media').strip('/')
     AWS_DEFAULT_ACL = os.environ.get('AWS_DEFAULT_ACL', 'public-read') or None
-    AWS_S3_FILE_OVERWRITE = os.environ.get('AWS_S3_FILE_OVERWRITE', 'False').lower() in ('1', 'true', 'yes')
-    AWS_QUERYSTRING_AUTH = os.environ.get('AWS_QUERYSTRING_AUTH', 'False').lower() in ('1', 'true', 'yes')
+    AWS_S3_FILE_OVERWRITE = _env_bool('AWS_S3_FILE_OVERWRITE', default=False)
+    AWS_QUERYSTRING_AUTH = _env_bool('AWS_QUERYSTRING_AUTH', default=False)
     AWS_S3_ADDRESSING_STYLE = os.environ.get('AWS_S3_ADDRESSING_STYLE', 'path')
     AWS_S3_SIGNATURE_VERSION = os.environ.get('AWS_S3_SIGNATURE_VERSION', 's3v4')
     ARVAN_API_KEY = os.environ.get('ARVAN_API_KEY', '')
@@ -223,7 +285,7 @@ if USE_S3:
             'BACKEND': 'config.storage.ArvanCloudS3Storage',
         },
         'staticfiles': {
-            'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage',
+            'BACKEND': STATICFILES_STORAGE_BACKEND,
         },
     }
     _media_prefix = f'{AWS_LOCATION}/' if AWS_LOCATION else ''
@@ -237,7 +299,7 @@ else:
             'BACKEND': 'django.core.files.storage.FileSystemStorage',
         },
         'staticfiles': {
-            'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage',
+            'BACKEND': STATICFILES_STORAGE_BACKEND,
         },
     }
 
@@ -246,11 +308,102 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 CART_SESSION_ID = 'avan_cart'
 
 
-# Email
-# https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
+# Production Security & HTTP Hardening (all manageable via .env)
+# https://docs.djangoproject.com/en/6.1/topics/security/
 
-MAILERS = {
-    'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
+SECURE_SSL_REDIRECT = _env_bool('DJANGO_SECURE_SSL_REDIRECT', default=not DEBUG)
+SECURE_SSL_HOST = _env_str('DJANGO_SECURE_SSL_HOST') or None
+SECURE_REDIRECT_EXEMPT = [r'^healthz/?$']
+
+_proxy_ssl_header = _env_list(
+    'DJANGO_SECURE_PROXY_SSL_HEADER',
+    'HTTP_X_FORWARDED_PROTO,https' if not DEBUG else '',
+)
+if len(_proxy_ssl_header) == 2:
+    SECURE_PROXY_SSL_HEADER = (_proxy_ssl_header[0], _proxy_ssl_header[1])
+else:
+    SECURE_PROXY_SSL_HEADER = None
+
+USE_X_FORWARDED_HOST = _env_bool('DJANGO_USE_X_FORWARDED_HOST', default=not DEBUG)
+USE_X_FORWARDED_PORT = _env_bool('DJANGO_USE_X_FORWARDED_PORT', default=not DEBUG)
+
+SECURE_HSTS_SECONDS = _env_int(
+    'DJANGO_SECURE_HSTS_SECONDS',
+    default=31536000 if not DEBUG else 0,
+)
+SECURE_HSTS_PRELOAD = _env_bool('DJANGO_SECURE_HSTS_PRELOAD', default=not DEBUG)
+
+SECURE_CONTENT_TYPE_NOSNIFF = _env_bool('DJANGO_SECURE_CONTENT_TYPE_NOSNIFF', default=True)
+SECURE_REFERRER_POLICY = _env_str(
+    'DJANGO_SECURE_REFERRER_POLICY',
+    'strict-origin-when-cross-origin',
+)
+SECURE_CROSS_ORIGIN_OPENER_POLICY = _env_str(
+    'DJANGO_SECURE_CROSS_ORIGIN_OPENER_POLICY',
+    'same-origin',
+)
+X_FRAME_OPTIONS = _env_str('DJANGO_X_FRAME_OPTIONS', 'DENY')
+
+# Session & CSRF Cookie Hardening
+SESSION_COOKIE_SECURE = _env_bool('DJANGO_SESSION_COOKIE_SECURE', default=not DEBUG)
+SESSION_COOKIE_HTTPONLY = _env_bool('DJANGO_SESSION_COOKIE_HTTPONLY', default=True)
+SESSION_COOKIE_SAMESITE = _env_str('DJANGO_SESSION_COOKIE_SAMESITE', 'Lax')
+SESSION_COOKIE_AGE = _env_int('DJANGO_SESSION_COOKIE_AGE', default=1209600)
+SESSION_EXPIRE_AT_BROWSER_CLOSE = _env_bool(
+    'DJANGO_SESSION_EXPIRE_AT_BROWSER_CLOSE',
+    default=False,
+)
+SESSION_COOKIE_NAME = _env_str('DJANGO_SESSION_COOKIE_NAME', 'sessionid')
+
+CSRF_COOKIE_SECURE = _env_bool('DJANGO_CSRF_COOKIE_SECURE', default=not DEBUG)
+CSRF_COOKIE_HTTPONLY = _env_bool('DJANGO_CSRF_COOKIE_HTTPONLY', default=True)
+CSRF_COOKIE_SAMESITE = _env_str('DJANGO_CSRF_COOKIE_SAMESITE', 'Lax')
+CSRF_COOKIE_NAME = _env_str('DJANGO_CSRF_COOKIE_NAME', 'csrftoken')
+CSRF_USE_SESSIONS = _env_bool('DJANGO_CSRF_USE_SESSIONS', default=False)
+
+# Request / Upload & Auth Limits
+DATA_UPLOAD_MAX_MEMORY_SIZE = _env_int('DJANGO_DATA_UPLOAD_MAX_MEMORY_SIZE', default=2621440)
+FILE_UPLOAD_MAX_MEMORY_SIZE = _env_int('DJANGO_FILE_UPLOAD_MAX_MEMORY_SIZE', default=2621440)
+DATA_UPLOAD_MAX_NUMBER_FIELDS = _env_int('DJANGO_DATA_UPLOAD_MAX_NUMBER_FIELDS', default=1000)
+PASSWORD_RESET_TIMEOUT = _env_int('DJANGO_PASSWORD_RESET_TIMEOUT', default=3600)
+
+
+# Logging
+LOG_LEVEL = _env_str('DJANGO_LOG_LEVEL', 'INFO').upper()
+
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {
+        'standard': {
+            'format': '%(asctime)s [%(levelname)s] %(name)s: %(message)s',
+        },
+    },
+    'handlers': {
+        'console': {
+            'class': 'logging.StreamHandler',
+            'formatter': 'standard',
+        },
+    },
+    'root': {
+        'handlers': ['console'],
+        'level': LOG_LEVEL,
+    },
+    'loggers': {
+        'django': {
+            'handlers': ['console'],
+            'level': LOG_LEVEL,
+            'propagate': False,
+        },
+        'django.request': {
+            'handlers': ['console'],
+            'level': 'WARNING' if not DEBUG else LOG_LEVEL,
+            'propagate': False,
+        },
+        'django.security': {
+            'handlers': ['console'],
+            'level': 'WARNING',
+            'propagate': False,
+        },
     },
 }
