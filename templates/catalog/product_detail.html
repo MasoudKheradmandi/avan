@@ -1,0 +1,139 @@
+{% extends 'base.html' %}
+{% load store_filters %}
+
+{% block title %}{{ product.name }} | LIVENA{% endblock %}
+
+{% block content %}
+  <div style="margin-bottom:16px;font-size:0.88rem;color:var(--text-muted);">
+    <a href="{% url 'catalog:home' %}">خانه</a> /
+    <a href="{{ product.category.section.get_absolute_url }}">{{ product.category.section.name }}</a>
+    / <a href="{{ product.category.get_absolute_url }}">{{ product.category.name }}</a>
+    / <span>{{ product.name }}</span>
+  </div>
+
+  <section class="detail-grid">
+    <div class="detail-gallery" data-product-gallery>
+      <div class="detail-gallery-stage" data-gallery-stage>
+        <img
+          src="{{ gallery_items.0.url }}"
+          alt="{{ gallery_items.0.alt }}"
+          data-gallery-main
+        >
+
+        <span class="gallery-caption-pill" data-gallery-caption>{{ gallery_items.0.caption }}</span>
+
+        {% if gallery_items|length > 1 %}
+          <span class="gallery-counter-pill" data-gallery-counter>۱ / {{ gallery_items|length|persian_digits }}</span>
+          <button type="button" class="gallery-nav-btn gallery-prev" data-gallery-prev aria-label="تصویر قبلی">‹</button>
+          <button type="button" class="gallery-nav-btn gallery-next" data-gallery-next aria-label="تصویر بعدی">›</button>
+        {% endif %}
+      </div>
+
+      {% if gallery_items|length > 1 %}
+        <div class="detail-gallery-thumbs" role="tablist" aria-label="تصاویر محصول">
+          {% for item in gallery_items %}
+            <button
+              type="button"
+              class="detail-thumb-btn {% if forloop.first %}is-active{% endif %}"
+              data-gallery-thumb
+              data-index="{{ forloop.counter0 }}"
+              data-src="{{ item.url }}"
+              data-alt="{{ item.alt }}"
+              data-caption="{{ item.caption }}"
+              aria-label="{{ item.caption }}"
+            >
+              <img src="{{ item.url }}" alt="{{ item.alt }}" loading="lazy">
+            </button>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="detail-info">
+      <span class="badge badge-section" style="border:1px solid var(--border);">{{ product.category.persian_section_label }} • {{ product.category.name }}</span>
+      <h1>{{ product.name }}</h1>
+
+      <div style="display:flex;flex-wrap:wrap;gap:14px;color:var(--text-muted);font-size:0.86rem;">
+        <span>کد کالا: <strong dir="ltr">{{ product.sku }}</strong></span>
+        {% if product.material %}
+          <span>جنس: <strong>{{ product.material }}</strong></span>
+        {% endif %}
+      </div>
+
+      <div class="detail-price-row">
+        <span class="detail-price">{{ product.price|toman }} تومان</span>
+        {% if product.compare_at_price and product.compare_at_price > product.price %}
+          <span class="price-old">{{ product.compare_at_price|toman }} تومان</span>
+          <span class="badge badge-discount">{{ product.discount_percent|persian_digits }}٪ تخفیف</span>
+        {% endif %}
+      </div>
+
+      {% if product.description %}
+        <p style="color:var(--text);margin:0 0 20px;">{{ product.description }}</p>
+      {% endif %}
+
+      {% if in_stock_variants %}
+        <form action="{% url 'cart:add' %}" method="post">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.path }}">
+
+          <div style="font-weight:700;font-size:0.92rem;">انتخاب سایز و رنگ:</div>
+          <div class="variant-grid">
+            {% for variant in variants %}
+              <label class="variant-option">
+                <input
+                  type="radio"
+                  name="variant_id"
+                  value="{{ variant.id }}"
+                  {% if variant.stock <= 0 %}disabled{% endif %}
+                  {% if in_stock_variants.0.id == variant.id %}checked{% endif %}
+                >
+                <span class="variant-card">
+                  <div>سایز: {{ variant.size }}</div>
+                  <div>رنگ: {{ variant.color }}</div>
+                  <div style="font-size:0.78rem;color:var(--text-muted);margin-top:4px;">
+                    {% if variant.stock > 0 %}
+                      موجود ({{ variant.stock|persian_digits }} عدد)
+                    {% else %}
+                      ناموجود
+                    {% endif %}
+                  </div>
+                </span>
+              </label>
+            {% endfor %}
+          </div>
+
+          <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:14px;">
+            <div style="width:110px;">
+              <label for="id_quantity" style="display:block;font-size:0.8rem;color:var(--text-muted);margin-bottom:4px;">تعداد</label>
+              <input type="number" id="id_quantity" name="quantity" value="1" min="1" max="20" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--bg);">
+            </div>
+            <button type="submit" class="btn btn-accent" style="flex:1;min-width:200px;margin-top:20px;">
+              افزودن به سبد خرید
+            </button>
+          </div>
+        </form>
+      {% else %}
+        <div class="alert alert-warning">
+          در حال حاضر این محصول در انبار موجود نیست.
+        </div>
+      {% endif %}
+    </div>
+  </section>
+
+  {% if related_products %}
+    <section class="section-block" style="margin-top:40px;">
+      <div class="section-header">
+        <div>
+          <h2>محصولات مرتبط</h2>
+          <p class="section-subtitle">پیشنهادهای مشابه در این دسته‌بندی</p>
+        </div>
+      </div>
+      <div class="product-grid">
+        {% for product in related_products %}
+          {% include 'catalog/_product_card.html' %}
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+{% endblock %}

@@ -1,0 +1,174 @@
+{% extends 'base.html' %}
+{% load store_filters %}
+
+{% block title %}{{ page_title }} | LIVENA{% endblock %}
+
+{% block content %}
+  <div class="catalog-layout">
+    <aside class="filter-panel">
+      <div class="filter-group">
+        <h3>بخش‌های فروشگاه</h3>
+        <ul class="filter-list">
+          <li><a href="{% url 'catalog:product_list' %}" class="{% if not active_section and not active_category %}active{% endif %}">همه محصولات</a></li>
+          {% for sec in sidebar_sections %}
+            <li>
+              <a href="{{ sec.get_absolute_url }}" class="{% if active_section and active_section.id == sec.id and not active_category %}active{% endif %}">
+                {{ sec.name }}
+              </a>
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+
+      <div class="filter-group">
+        <h3>دسته‌بندی‌ها</h3>
+        <ul class="filter-list">
+          {% for cat in sidebar_categories %}
+            <li>
+              <a href="{{ cat.get_absolute_url }}" class="{% if active_category and active_category.id == cat.id %}active{% endif %}">
+                {{ cat.name }}
+              </a>
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+
+      <div class="filter-group">
+        <h3>فیلتر و جستجو</h3>
+        <form method="get">
+          {% if active_section and not active_category %}
+            <input type="hidden" name="section" value="{{ active_section.slug }}">
+          {% endif %}
+          <div class="form-field">
+            <label for="id_q">عبارت جستجو</label>
+            <input type="text" id="id_q" name="q" value="{{ query }}" placeholder="نام یا جنس محصول...">
+          </div>
+          <div class="form-field">
+            <label>مرتب‌سازی</label>
+            <input type="hidden" name="sort" value="{{ sort }}" data-sort-input>
+            <div class="sort-dropdown" data-sort-dropdown>
+              <button
+                type="button"
+                class="sort-trigger"
+                data-sort-trigger
+                aria-haspopup="listbox"
+                aria-expanded="false"
+              >
+                <span class="sort-trigger-label" data-sort-label>
+                  {% if sort == 'price_asc' %}
+                    ارزان‌ترین
+                  {% elif sort == 'price_desc' %}
+                    گران‌ترین
+                  {% else %}
+                    جدیدترین
+                  {% endif %}
+                </span>
+                <svg class="sort-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+              </button>
+
+              <div class="sort-menu" data-sort-menu role="listbox" aria-label="گزینه‌های مرتب‌سازی">
+                <a
+                  href="?sort=newest{% if query %}&q={{ query|urlencode }}{% endif %}{% if in_stock_only %}&in_stock=1{% endif %}{% if active_section and not active_category %}&section={{ active_section.slug }}{% endif %}"
+                  class="sort-option {% if sort == 'newest' %}is-selected{% endif %}"
+                  data-sort-option="newest"
+                  role="option"
+                  aria-selected="{% if sort == 'newest' %}true{% else %}false{% endif %}"
+                >
+                  <span class="sort-option-text">
+                    <strong>جدیدترین</strong>
+                    <small>بر اساس زمان ثبت</small>
+                  </span>
+                  <span class="sort-check" aria-hidden="true">✓</span>
+                </a>
+
+                <a
+                  href="?sort=price_asc{% if query %}&q={{ query|urlencode }}{% endif %}{% if in_stock_only %}&in_stock=1{% endif %}{% if active_section and not active_category %}&section={{ active_section.slug }}{% endif %}"
+                  class="sort-option {% if sort == 'price_asc' %}is-selected{% endif %}"
+                  data-sort-option="price_asc"
+                  role="option"
+                  aria-selected="{% if sort == 'price_asc' %}true{% else %}false{% endif %}"
+                >
+                  <span class="sort-option-text">
+                    <strong>ارزان‌ترین</strong>
+                    <small>کمترین قیمت به بیشترین</small>
+                  </span>
+                  <span class="sort-check" aria-hidden="true">✓</span>
+                </a>
+
+                <a
+                  href="?sort=price_desc{% if query %}&q={{ query|urlencode }}{% endif %}{% if in_stock_only %}&in_stock=1{% endif %}{% if active_section and not active_category %}&section={{ active_section.slug }}{% endif %}"
+                  class="sort-option {% if sort == 'price_desc' %}is-selected{% endif %}"
+                  data-sort-option="price_desc"
+                  role="option"
+                  aria-selected="{% if sort == 'price_desc' %}true{% else %}false{% endif %}"
+                >
+                  <span class="sort-option-text">
+                    <strong>گران‌ترین</strong>
+                    <small>بیشترین قیمت به کمترین</small>
+                  </span>
+                  <span class="sort-check" aria-hidden="true">✓</span>
+                </a>
+              </div>
+            </div>
+          </div>
+          <label style="display:flex;align-items:center;gap:8px;font-size:0.88rem;margin-bottom:14px;cursor:pointer;">
+            <input type="checkbox" name="in_stock" value="1" {% if in_stock_only %}checked{% endif %}>
+            <span>فقط کالاهای موجود</span>
+          </label>
+          <button type="submit" class="btn btn-primary btn-block btn-sm">اعمال فیلتر</button>
+        </form>
+      </div>
+    </aside>
+
+    <section>
+      <div class="catalog-toolbar">
+        <div>
+          <h1>{{ page_title }}</h1>
+          {% if active_category and active_category.description %}
+            <p style="margin:4px 0 0;color:var(--text-muted);font-size:0.84rem;">{{ active_category.description }}</p>
+          {% endif %}
+        </div>
+        <div class="toolbar-meta-row">
+          <div class="toolbar-sort-pills" aria-label="مرتب‌سازی سریع">
+            <a href="?sort=newest{% if query %}&q={{ query|urlencode }}{% endif %}{% if in_stock_only %}&in_stock=1{% endif %}{% if active_section and not active_category %}&section={{ active_section.slug }}{% endif %}" class="toolbar-sort-pill {% if sort == 'newest' %}is-active{% endif %}">جدیدترین</a>
+            <a href="?sort=price_asc{% if query %}&q={{ query|urlencode }}{% endif %}{% if in_stock_only %}&in_stock=1{% endif %}{% if active_section and not active_category %}&section={{ active_section.slug }}{% endif %}" class="toolbar-sort-pill {% if sort == 'price_asc' %}is-active{% endif %}">ارزان‌ترین</a>
+            <a href="?sort=price_desc{% if query %}&q={{ query|urlencode }}{% endif %}{% if in_stock_only %}&in_stock=1{% endif %}{% if active_section and not active_category %}&section={{ active_section.slug }}{% endif %}" class="toolbar-sort-pill {% if sort == 'price_desc' %}is-active{% endif %}">گران‌ترین</a>
+          </div>
+          <span class="toolbar-count">
+            {{ page_obj.paginator.count|persian_digits }} محصول یافت شد
+          </span>
+        </div>
+      </div>
+
+      {% if products %}
+        <div class="product-grid catalog-grid">
+          {% for product in products %}
+            {% include 'catalog/_product_card.html' %}
+          {% endfor %}
+        </div>
+
+        {% if page_obj.has_other_pages %}
+          <nav class="pagination" aria-label="صفحه‌بندی">
+            {% if page_obj.has_previous %}
+              <a class="btn btn-outline btn-sm" href="?page={{ page_obj.previous_page_number }}{% if query %}&q={{ query }}{% endif %}{% if sort %}&sort={{ sort }}{% endif %}{% if in_stock_only %}&in_stock=1{% endif %}">صفحه قبل</a>
+            {% endif %}
+            <span class="btn btn-primary btn-sm" style="cursor:default;">
+              صفحه {{ page_obj.number|persian_digits }} از {{ page_obj.paginator.num_pages|persian_digits }}
+            </span>
+            {% if page_obj.has_next %}
+              <a class="btn btn-outline btn-sm" href="?page={{ page_obj.next_page_number }}{% if query %}&q={{ query }}{% endif %}{% if sort %}&sort={{ sort }}{% endif %}{% if in_stock_only %}&in_stock=1{% endif %}">صفحه بعد</a>
+            {% endif %}
+          </nav>
+        {% endif %}
+      {% else %}
+        <div class="card" style="text-align:center;padding:42px 20px;">
+          <h3 style="margin-top:0;">محصولی با این مشخصات پیدا نشد</h3>
+          <p style="color:var(--text-muted);">می‌توانید فیلترها را تغییر دهید یا همه محصولات را مشاهده کنید.</p>
+          <a href="{% url 'catalog:product_list' %}" class="btn btn-outline">مشاهده همه محصولات</a>
+        </div>
+      {% endif %}
+    </section>
+  </div>
+{% endblock %}

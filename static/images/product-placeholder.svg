@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 750" width="600" height="750" role="img" aria-label="LIVENA Placeholder">
+  <defs>
+    <linearGradient id="livena-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F5F4F1"/>
+      <stop offset="100%" stop-color="#E9E8E5"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="750" fill="url(#livena-bg)"/>
+  <rect x="28" y="28" width="544" height="694" rx="18" fill="none" stroke="#DAD6D1" stroke-width="2"/>
+  <g transform="translate(300, 340)" fill="none" stroke="#541212" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.72">
+    <path d="M0,-76 C0,-92 14,-102 26,-98 C38,-94 42,-80 32,-68 C24,-58 0,-46 0,-32"/>
+    <path d="M0,-32 L-116,38 C-128,45 -122,62 -108,62 L108,62 C122,62 128,45 116,38 Z"/>
+    <line x1="-62" y1="62" x2="-62" y2="94"/>
+    <line x1="62" y1="62" x2="62" y2="94"/>
+  </g>
+  <text x="300" y="505" text-anchor="middle" font-family="Georgia, serif" font-size="30" letter-spacing="6" fill="#292524">LIVENA</text>
+  <text x="300" y="538" text-anchor="middle" font-family="Vazirmatn, Tahoma, sans-serif" font-size="14" fill="#468A9A">WOMEN'S WEAR &amp; ACCESSORIES</text>
+</svg>

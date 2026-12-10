@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+{% load store_filters %}
+
+{% block title %}سبد خرید | LIVENA{% endblock %}
+
+{% block content %}
+  <h1 style="margin:0 0 20px;font-size:1.45rem;">سبد خرید شما</h1>
+
+  {% if cart_items %}
+    <div class="two-col-layout">
+      <section class="card">
+        {% for item in cart_items %}
+          <div class="cart-item">
+            <a href="{{ item.product.get_absolute_url }}" class="cart-item-img">
+              <img src="{{ item.product.image_url }}" alt="{{ item.product.name }}">
+            </a>
+
+            <div>
+              <div style="font-size:0.78rem;color:var(--text-muted);">{{ item.product.category.name }}</div>
+              <a href="{{ item.product.get_absolute_url }}" style="font-weight:700;">{{ item.product.name }}</a>
+              <div style="font-size:0.86rem;color:var(--text-muted);margin:4px 0;">{{ item.variant.label }}</div>
+              <div style="font-weight:700;">{{ item.unit_price|toman }} تومان</div>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end;">
+              <form action="{% url 'cart:update' item.variant.id %}" method="post" style="display:flex;gap:6px;align-items:center;">
+                {% csrf_token %}
+                <input type="number" name="quantity" value="{{ item.quantity }}" min="1" max="{{ item.variant.stock }}" style="width:66px;padding:6px 8px;border:1px solid var(--border);border-radius:8px;background:var(--bg);">
+                <button type="submit" class="btn btn-outline btn-sm">به‌روزرسانی</button>
+              </form>
+
+              <div style="font-size:0.86rem;font-weight:700;">جمع: {{ item.line_total|toman }} تومان</div>
+
+              <form action="{% url 'cart:remove' item.variant.id %}" method="post">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm" style="background:transparent;color:var(--danger);padding:2px 4px;">حذف</button>
+              </form>
+            </div>
+          </div>
+        {% endfor %}
+      </section>
+
+      <aside class="card">
+        <h2 style="margin:0 0 14px;font-size:1.15rem;">خلاصه سفارش</h2>
+        <div class="summary-row">
+          <span>تعداد اقلام</span>
+          <strong>{{ cart_item_count|persian_digits }} عدد</strong>
+        </div>
+        <div class="summary-row">
+          <span>جمع اقلام</span>
+          <strong>{{ cart_subtotal|toman }} تومان</strong>
+        </div>
+        <div class="summary-row">
+          <span>هزینه ارسال</span>
+          <span>{% if shipping_cost %}{{ shipping_cost|toman }} تومان{% else %}رایگان{% endif %}</span>
+        </div>
+        <div class="summary-row total">
+          <span>مبلغ قابل پرداخت</span>
+          <span style="color:var(--accent);">{{ cart_total|toman }} تومان</span>
+        </div>
+
+        <a href="{% url 'orders:checkout' %}" class="btn btn-accent btn-block" style="margin-top:16px;">
+          ادامه و ثبت سفارش
+        </a>
+        <a href="{% url 'catalog:product_list' %}" class="btn btn-outline btn-block" style="margin-top:10px;">
+          بازگشت به فروشگاه
+        </a>
+      </aside>
+    </div>
+  {% else %}
+    <div class="card" style="text-align:center;padding:48px 20px;">
+      <h2 style="margin-top:0;">سبد خرید شما خالی است</h2>
+      <p style="color:var(--text-muted);">می‌توانید از بخش لباس‌ها و اکسسوری‌ها محصولات مورد نظرتان را انتخاب کنید.</p>
+      <div style="display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:16px;">
+        {% for sec in nav_sections %}
+          <a href="{{ sec.get_absolute_url }}" class="btn {% if forloop.first %}btn-primary{% else %}btn-outline{% endif %}">مشاهده {{ sec.name }}</a>
+        {% empty %}
+          <a href="{% url 'catalog:product_list' %}" class="btn btn-primary">مشاهده محصولات</a>
+        {% endfor %}
+      </div>
+    </div>
+  {% endif %}
+{% endblock %}

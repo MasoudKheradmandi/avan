@@ -1,0 +1,286 @@
+{% load static store_filters %}
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>{% block title %}{{ site_settings.brand_name }} | {{ site_settings.brand_tagline }}{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/store.css' %}">
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  {% if site_settings.show_announcement and site_settings.announcement_text %}
+    <div
+      class="top-strip"
+      style="background-color: {{ site_settings.announcement_bg_color|default:'#E9E8E5' }}; color: {{ site_settings.announcement_text_color|default:'#292524' }};"
+    >
+      <div class="container top-strip-inner">
+        <span>{{ site_settings.announcement_text }}</span>
+      </div>
+    </div>
+  {% endif %}
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="header-right">
+        <button type="button" class="icon-btn menu-toggle" data-menu-toggle aria-expanded="false" aria-label="منوی فروشگاه">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <line x1="4" y1="7" x2="20" y2="7"></line>
+            <line x1="4" y1="12" x2="20" y2="12"></line>
+            <line x1="4" y1="17" x2="20" y2="17"></line>
+          </svg>
+        </button>
+
+        <a href="{% url 'catalog:home' %}" class="brand">
+          {% if site_settings.logo_url %}
+            <img
+              src="{{ site_settings.logo_url }}"
+              alt="{{ site_settings.logo_alt|default:site_settings.brand_name }}"
+              class="brand-logo-img"
+            >
+          {% else %}
+            <span class="brand-emblem" aria-hidden="true">
+              <svg width="28" height="28" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M16 28V7"/>
+                <path d="M16 14c-4-4-9-3-9-3s1 5 5 7"/>
+                <path d="M16 11c4-4 9-3 9-3s-1 5-5 7"/>
+                <path d="M16 21c-4-3-8-2-8-2s1 4 5 5"/>
+                <path d="M16 19c4-3 8-2 8-2s-1 4-5 5"/>
+              </svg>
+            </span>
+          {% endif %}
+          <span class="brand-text">
+            <strong>{{ site_settings.brand_name }}</strong>
+            {% if site_settings.brand_tagline %}
+              <small>{{ site_settings.brand_tagline }}</small>
+            {% endif %}
+          </span>
+        </a>
+      </div>
+
+      <nav class="nav-links" aria-label="منوی اصلی">
+        {% if header_menu_items %}
+          {% for item in header_menu_items %}
+            <a
+              href="{{ item.url }}"
+              class="nav-link {% if request.path == item.url %}active{% endif %}"
+              {% if item.open_in_new_tab %}target="_blank" rel="noopener"{% endif %}
+            >{{ item.title }}</a>
+          {% endfor %}
+        {% else %}
+          <a href="{% url 'catalog:home' %}" class="nav-link {% if request.resolver_match.url_name == 'home' %}active{% endif %}">خانه</a>
+          {% for sec in nav_sections %}
+            <a href="{{ sec.get_absolute_url }}" class="nav-link {% if active_section and active_section.id == sec.id %}active{% endif %}">{{ sec.name }}</a>
+          {% endfor %}
+          <a href="{% url 'catalog:product_list' %}" class="nav-link {% if request.resolver_match.url_name == 'product_list' and not active_section %}active{% endif %}">همه محصولات</a>
+        {% endif %}
+      </nav>
+
+      <form action="{% url 'catalog:product_list' %}" method="get" class="header-search">
+        <input type="text" name="q" value="{{ query|default:'' }}" placeholder="{{ site_settings.search_placeholder }}">
+        <button type="submit" aria-label="جستجو">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="11" cy="11" r="7"></circle>
+            <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
+          </svg>
+        </button>
+      </form>
+
+      <div class="header-actions">
+        <a href="{% url 'cart:detail' %}" class="action-pill cart-pill" aria-label="سبد خرید">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+            <path d="M6 7h12l-1 13H7L6 7z"></path>
+            <path d="M9 7V5a3 3 0 0 1 6 0v2"></path>
+          </svg>
+          <span class="action-label">سبد</span>
+          <span class="cart-badge">{{ cart_item_count|persian_digits }}</span>
+        </a>
+
+        {% if request.user.is_authenticated %}
+          <a href="{% url 'accounts:profile' %}" class="action-pill" aria-label="پروفایل کاربری">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+              <circle cx="12" cy="8" r="4"></circle>
+              <path d="M5 20a7 7 0 0 1 14 0"></path>
+            </svg>
+            <span class="action-label">{{ request.user.full_name|default:"پروفایل" }}</span>
+          </a>
+        {% else %}
+          <a href="{% url 'accounts:login' %}" class="action-pill" aria-label="ورود یا ثبت نام">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+              <circle cx="12" cy="8" r="4"></circle>
+              <path d="M5 20a7 7 0 0 1 14 0"></path>
+            </svg>
+            <span class="action-label">ورود / ثبت‌نام</span>
+          </a>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="mobile-drawer" data-mobile-drawer>
+      <div class="container">
+        {% if header_menu_items %}
+          <div class="drawer-section-title">منوی فروشگاه</div>
+          <div class="drawer-links-grid" style="margin-bottom:14px;">
+            {% for item in header_menu_items %}
+              <a
+                href="{{ item.url }}"
+                class="drawer-chip"
+                {% if item.open_in_new_tab %}target="_blank" rel="noopener"{% endif %}
+              >{{ item.title }}</a>
+            {% endfor %}
+          </div>
+        {% endif %}
+
+        {% for sec in nav_sections %}
+          <div class="drawer-section-title" {% if not forloop.first %}style="margin-top:14px;"{% endif %}>{{ sec.name }}</div>
+          <div class="drawer-links-grid">
+            <a href="{{ sec.get_absolute_url }}" class="drawer-chip">همه {{ sec.name }}</a>
+            {% for cat in sec.categories.all %}
+              <a href="{{ cat.get_absolute_url }}" class="drawer-chip">{{ cat.name }}</a>
+            {% endfor %}
+          </div>
+        {% endfor %}
+
+        <div class="drawer-account-row">
+          {% if request.user.is_authenticated %}
+            <a href="{% url 'accounts:profile' %}" class="btn btn-primary btn-sm btn-block">پروفایل و گزارش سفارش‌ها</a>
+          {% else %}
+            <a href="{% url 'accounts:login' %}" class="btn btn-primary btn-sm btn-block">ورود / ثبت‌نام با شماره موبایل</a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="container">
+      {% if messages %}
+        <div class="messages-wrap">
+          {% for message in messages %}
+            <div class="alert alert-{{ message.tags|default:'info' }}">{{ message }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <div class="brand">
+            {% if site_settings.logo_url %}
+              <img
+                src="{{ site_settings.logo_url }}"
+                alt="{{ site_settings.logo_alt|default:site_settings.brand_name }}"
+                class="brand-logo-img"
+              >
+            {% else %}
+              <span class="brand-emblem" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M16 28V7"/>
+                  <path d="M16 14c-4-4-9-3-9-3s1 5 5 7"/>
+                  <path d="M16 11c4-4 9-3 9-3s-1 5-5 7"/>
+                </svg>
+              </span>
+            {% endif %}
+            <span class="brand-text">
+              <strong>{{ site_settings.brand_name }}</strong>
+              {% if site_settings.brand_tagline %}
+                <small>{{ site_settings.brand_tagline }}</small>
+              {% endif %}
+            </span>
+          </div>
+          {% if site_settings.footer_about %}
+            <p class="footer-desc">{{ site_settings.footer_about }}</p>
+          {% endif %}
+        </div>
+
+        {% if footer_columns %}
+          {% for column in footer_columns %}
+            <div>
+              <h4>{{ column.title }}</h4>
+              <ul class="footer-links">
+                {% for link in column.links.all %}
+                  <li>
+                    <a
+                      href="{{ link.url }}"
+                      {% if link.open_in_new_tab %}target="_blank" rel="noopener"{% endif %}
+                    >{{ link.title }}</a>
+                  </li>
+                {% endfor %}
+              </ul>
+            </div>
+          {% endfor %}
+        {% else %}
+          {% for sec in nav_sections %}
+            <div>
+              <h4>{{ sec.name }}</h4>
+              <ul class="footer-links">
+                <li><a href="{{ sec.get_absolute_url }}">همه {{ sec.name }}</a></li>
+                {% for cat in sec.categories.all %}
+                  <li><a href="{{ cat.get_absolute_url }}">{{ cat.name }}</a></li>
+                {% endfor %}
+              </ul>
+            </div>
+          {% endfor %}
+        {% endif %}
+      </div>
+      <div class="footer-bottom">
+        <span>{{ site_settings.footer_copyright }}</span>
+        <span>{{ site_settings.footer_note }}</span>
+      </div>
+    </div>
+  </footer>
+
+  <nav class="mobile-bottom-nav" aria-label="ناوبری سریع موبایل">
+    <a href="{% url 'catalog:home' %}" class="bottom-nav-item {% if request.resolver_match.url_name == 'home' %}active{% endif %}">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+        <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"></path>
+      </svg>
+      <span>خانه</span>
+    </a>
+    {% for sec in nav_sections|slice:":2" %}
+      <a href="{{ sec.get_absolute_url }}" class="bottom-nav-item {% if active_section and active_section.id == sec.id %}active{% endif %}">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          {% if sec.tone == 'rose' %}
+            <path d="M6 8h12l1 12H5L6 8z"></path>
+            <path d="M9 8V6a3 3 0 0 1 6 0v2"></path>
+          {% else %}
+            <path d="M16 4l5 3-2 4-3-1v10H8V10l-3 1-2-4 5-3a4 4 0 0 0 8 0z"></path>
+          {% endif %}
+        </svg>
+        <span>{{ sec.name }}</span>
+      </a>
+    {% endfor %}
+    <a href="{% url 'cart:detail' %}" class="bottom-nav-item {% if request.resolver_match.app_name == 'cart' %}active{% endif %}">
+      <span class="bottom-nav-icon-wrap">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <circle cx="9" cy="20" r="1.5"></circle>
+          <circle cx="18" cy="20" r="1.5"></circle>
+          <path d="M2 3h3l2.5 12h11l2-8H6"></path>
+        </svg>
+        {% if cart_item_count > 0 %}
+          <span class="bottom-nav-badge">{{ cart_item_count|persian_digits }}</span>
+        {% endif %}
+      </span>
+      <span>سبد خرید</span>
+    </a>
+    <a href="{% if request.user.is_authenticated %}{% url 'accounts:profile' %}{% else %}{% url 'accounts:login' %}{% endif %}" class="bottom-nav-item {% if request.resolver_match.app_name == 'accounts' %}active{% endif %}">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+        <circle cx="12" cy="8" r="4"></circle>
+        <path d="M5 20a7 7 0 0 1 14 0"></path>
+      </svg>
+      <span>حساب من</span>
+    </a>
+  </nav>
+
+  <script src="{% static 'js/store.js' %}"></script>
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>

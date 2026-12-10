@@ -1,0 +1,110 @@
+{% extends 'base.html' %}
+{% load store_filters %}
+
+{% block title %}ورود یا ثبت‌نام با شماره موبایل | LIVENA{% endblock %}
+
+{% block content %}
+  <div class="auth-wrap">
+    <div class="card auth-card">
+      {% if step == 'verify' %}
+        <div class="auth-step-badge">مرحله ۲ از ۲</div>
+        <h1 style="margin:0 0 6px;font-size:1.35rem;">تایید شماره موبایل</h1>
+        <p style="margin:0 0 14px;color:var(--text-muted);font-size:0.9rem;">
+          کد {{ otp_length|persian_digits }} رقمی ارسال‌شده به شماره
+          <strong dir="ltr" style="color:var(--text);">{{ otp_phone }}</strong>
+          را وارد کنید.
+        </p>
+
+        {% if is_new_user %}
+          <div class="alert alert-info" style="margin-bottom:14px;">
+            حساب کاربری با این شماره ثبت نشده است؛ پس از تایید کد، حساب جدید شما ساخته می‌شود.
+          </div>
+        {% endif %}
+
+        {% if verify_form.non_field_errors %}
+          <div class="alert alert-danger" style="margin-bottom:14px;">
+            {% for error in verify_form.non_field_errors %}{{ error }}{% endfor %}
+          </div>
+        {% endif %}
+
+        <form method="post" novalidate>
+          {% csrf_token %}
+          <input type="hidden" name="action" value="verify_otp">
+          {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+
+          {% for field in verify_form %}
+            <div class="form-field">
+              <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {{ field }}
+              {% for error in field.errors %}
+                <div class="form-error">{{ error }}</div>
+              {% endfor %}
+            </div>
+          {% endfor %}
+
+          <button type="submit" class="btn btn-primary btn-block">
+            {% if is_new_user %}تایید و تکمیل ثبت‌نام{% else %}تایید و ورود{% endif %}
+          </button>
+        </form>
+
+        <div class="otp-actions-row">
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="resend_otp">
+            {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+            <button
+              type="submit"
+              class="btn btn-outline btn-sm"
+              data-otp-resend
+              data-remaining="{{ resend_remaining }}"
+              {% if resend_remaining > 0 %}disabled{% endif %}
+            >
+              {% if resend_remaining > 0 %}
+                ارسال مجدد کد ({{ resend_remaining|persian_digits }} ثانیه)
+              {% else %}
+                ارسال مجدد کد
+              {% endif %}
+            </button>
+          </form>
+
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="change_phone">
+            {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+            <button type="submit" class="btn btn-sm otp-change-btn">تغییر شماره موبایل</button>
+          </form>
+        </div>
+      {% else %}
+        <div class="auth-step-badge">ورود / ثبت‌نام سریع</div>
+        <h1 style="margin:0 0 6px;font-size:1.35rem;">ورود یا ثبت‌نام</h1>
+        <p style="margin:0 0 20px;color:var(--text-muted);font-size:0.9rem;">
+          شماره موبایل خود را وارد کنید تا کد تایید یک‌بارمصرف برایتان ارسال شود.
+        </p>
+
+        {% if phone_form.non_field_errors %}
+          <div class="alert alert-danger" style="margin-bottom:14px;">
+            {% for error in phone_form.non_field_errors %}{{ error }}{% endfor %}
+          </div>
+        {% endif %}
+
+        <form method="post" novalidate>
+          {% csrf_token %}
+          <input type="hidden" name="action" value="send_otp">
+          {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+
+          {% for field in phone_form %}
+            <div class="form-field">
+              <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {{ field }}
+              {% for error in field.errors %}
+                <div class="form-error">{{ error }}</div>
+              {% endfor %}
+            </div>
+          {% endfor %}
+
+          <button type="submit" class="btn btn-primary btn-block">دریافت کد تایید</button>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}

@@ -1,0 +1,106 @@
+{% extends 'base.html' %}
+{% load store_filters %}
+
+{% block title %}سفارش {{ order.order_number }} | LIVENA{% endblock %}
+
+{% block content %}
+  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px;">
+    <div>
+      <h1 style="margin:0;font-size:1.4rem;">جزئیات سفارش <span dir="ltr">{{ order.order_number }}</span></h1>
+      <p style="margin:4px 0 0;color:var(--text-muted);font-size:0.88rem;">
+        تاریخ ثبت: {{ order.created_at|jalali_date:"%Y/%m/%d - %H:%M"|persian_digits }}
+      </p>
+    </div>
+    <a href="{% url 'accounts:profile' %}" class="btn btn-outline btn-sm">بازگشت به پروفایل و گزارش سفارش‌ها</a>
+  </div>
+
+  <div class="card" style="margin-bottom:20px;">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(210px, 1fr));gap:16px;">
+      <div>
+        <div style="font-size:0.82rem;color:var(--text-muted);">وضعیت سفارش</div>
+        <span class="status-pill status-{{ order.status }}" style="margin-top:4px;">{{ order.persian_status }}</span>
+      </div>
+      <div>
+        <div style="font-size:0.82rem;color:var(--text-muted);">تحویل‌گیرنده</div>
+        <strong>{{ order.recipient_name }}</strong>
+      </div>
+      <div>
+        <div style="font-size:0.82rem;color:var(--text-muted);">شماره تماس</div>
+        <strong dir="ltr">{{ order.phone }}</strong>
+      </div>
+      <div>
+        <div style="font-size:0.82rem;color:var(--text-muted);">هزینه ارسال</div>
+        <strong>{% if order.shipping_cost %}{{ order.shipping_cost|toman }} تومان{% else %}رایگان{% endif %}</strong>
+      </div>
+      <div>
+        <div style="font-size:0.82rem;color:var(--text-muted);">مبلغ کل</div>
+        <strong style="color:var(--accent);">{{ order.total_amount|toman }} تومان</strong>
+      </div>
+    </div>
+
+    <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);">
+      {% if order.province or order.city or order.postal_code %}
+        <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(180px, 1fr));gap:12px;margin-bottom:10px;">
+          {% if order.province %}
+            <div>
+              <div style="font-size:0.82rem;color:var(--text-muted);">استان</div>
+              <strong>{{ order.province }}</strong>
+            </div>
+          {% endif %}
+          {% if order.city %}
+            <div>
+              <div style="font-size:0.82rem;color:var(--text-muted);">شهر</div>
+              <strong>{{ order.city }}</strong>
+            </div>
+          {% endif %}
+          {% if order.postal_code %}
+            <div>
+              <div style="font-size:0.82rem;color:var(--text-muted);">کد پستی</div>
+              <strong dir="ltr">{{ order.postal_code|persian_digits }}</strong>
+            </div>
+          {% endif %}
+        </div>
+      {% endif %}
+      <div style="font-size:0.82rem;color:var(--text-muted);">آدرس دقیق ارسال</div>
+      <p style="margin:4px 0 0;">{{ order.address|default:order.shipping_address }}</p>
+      {% if order.note %}
+        <div style="font-size:0.82rem;color:var(--text-muted);margin-top:10px;">توضیحات اضافه</div>
+        <p style="margin:4px 0 0;">{{ order.note }}</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 style="margin:0 0 14px;font-size:1.15rem;">کالاهای سفارش</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>محصول</th>
+            <th>مشخصات</th>
+            <th>قیمت واحد</th>
+            <th>تعداد</th>
+            <th>جمع</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in order.items.all %}
+            <tr>
+              <td>
+                {% if item.product %}
+                  <a href="{{ item.product.get_absolute_url }}" style="font-weight:600;">{{ item.product_name }}</a>
+                {% else %}
+                  {{ item.product_name }}
+                {% endif %}
+              </td>
+              <td>{{ item.variant_label|default:"-" }}</td>
+              <td>{{ item.unit_price|toman }} تومان</td>
+              <td>{{ item.quantity|persian_digits }}</td>
+              <td><strong>{{ item.line_total|toman }} تومان</strong></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endblock %}

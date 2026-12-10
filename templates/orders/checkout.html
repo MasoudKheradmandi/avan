@@ -1,0 +1,119 @@
+{% extends 'base.html' %}
+{% load store_filters %}
+
+{% block title %}تکمیل و ثبت سفارش | LIVENA{% endblock %}
+
+{% block content %}
+  <h1 style="margin:0 0 20px;font-size:1.45rem;">تکمیل اطلاعات ارسال و ثبت سفارش</h1>
+
+  <div class="two-col-layout">
+    <section class="card">
+      <h2 style="margin:0 0 14px;font-size:1.15rem;">مشخصات تحویل‌گیرنده و آدرس ارسال</h2>
+
+      {% if form.non_field_errors %}
+        <div class="alert alert-danger" style="margin-bottom:14px;">
+          {% for error in form.non_field_errors %}{{ error }}{% endfor %}
+        </div>
+      {% endif %}
+
+      <form method="post">
+        {% csrf_token %}
+
+        <div class="form-row-2">
+          <div class="form-field">
+            <label for="{{ form.first_name.id_for_label }}">{{ form.first_name.label }}</label>
+            {{ form.first_name }}
+            {% for error in form.first_name.errors %}
+              <div class="form-error">{{ error }}</div>
+            {% endfor %}
+          </div>
+
+          <div class="form-field">
+            <label for="{{ form.last_name.id_for_label }}">{{ form.last_name.label }}</label>
+            {{ form.last_name }}
+            {% for error in form.last_name.errors %}
+              <div class="form-error">{{ error }}</div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-field">
+            <label for="{{ form.province.id_for_label }}">{{ form.province.label }}</label>
+            {{ form.province }}
+            {% for error in form.province.errors %}
+              <div class="form-error">{{ error }}</div>
+            {% endfor %}
+          </div>
+
+          <div class="form-field">
+            <label for="{{ form.city.id_for_label }}">{{ form.city.label }}</label>
+            {{ form.city }}
+            {% for error in form.city.errors %}
+              <div class="form-error">{{ error }}</div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="{{ form.address.id_for_label }}">{{ form.address.label }}</label>
+          {{ form.address }}
+          {% for error in form.address.errors %}
+            <div class="form-error">{{ error }}</div>
+          {% endfor %}
+        </div>
+
+        <div class="form-field">
+          <label for="{{ form.postal_code.id_for_label }}">{{ form.postal_code.label }}</label>
+          {{ form.postal_code }}
+          {% for error in form.postal_code.errors %}
+            <div class="form-error">{{ error }}</div>
+          {% endfor %}
+        </div>
+
+        <div class="form-field">
+          <label for="{{ form.note.id_for_label }}">{{ form.note.label }}</label>
+          {{ form.note }}
+          {% for error in form.note.errors %}
+            <div class="form-error">{{ error }}</div>
+          {% endfor %}
+        </div>
+
+        <label style="display:flex;align-items:center;gap:8px;margin-bottom:18px;font-size:0.9rem;cursor:pointer;">
+          {{ form.save_to_profile }}
+          <span>{{ form.save_to_profile.label }}</span>
+        </label>
+
+        <button type="submit" class="btn btn-accent btn-block">ثبت نهایی سفارش</button>
+      </form>
+    </section>
+
+    <aside class="card">
+      <h2 style="margin:0 0 14px;font-size:1.15rem;">اقلام سفارش</h2>
+      {% for item in cart_items %}
+        <div class="summary-row">
+          <div>
+            <div style="font-weight:600;">{{ item.product.name }}</div>
+            <div style="font-size:0.8rem;color:var(--text-muted);">{{ item.variant.label }} × {{ item.quantity|persian_digits }}</div>
+          </div>
+          <strong>{{ item.line_total|toman }} تومان</strong>
+        </div>
+      {% endfor %}
+
+      <div class="summary-row">
+        <span>جمع اقلام</span>
+        <strong>{{ cart_subtotal|toman }} تومان</strong>
+      </div>
+
+      <div class="summary-row">
+        <span>هزینه ارسال</span>
+        <span>{% if shipping_cost %}{{ shipping_cost|toman }} تومان{% else %}رایگان{% endif %}</span>
+      </div>
+
+      <div class="summary-row total">
+        <span>جمع کل</span>
+        <span style="color:var(--accent);">{{ order_total|toman }} تومان</span>
+      </div>
+    </aside>
+  </div>
+{% endblock %}
